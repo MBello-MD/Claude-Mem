@@ -48,7 +48,7 @@ Rules:
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("task", nargs="*", help="what to do (asked interactively if omitted)")
-    ap.add_argument("--model", default="claude-opus-5-5")
+    ap.add_argument("--model", default="claude-opus-5-6")
     ap.add_argument("--effort", default="medium", choices=["low", "medium", "high", "xhigh", "max"])
     ap.add_argument("--approve", default="risky", choices=["risky", "all", "none"],
                     help="when to ask before acting (default: risky)")
@@ -77,6 +77,8 @@ def main() -> None:
 
     client = anthropic.Anthropic()
     history: list = []
+    # Built once: changing the system prompt mid-conversation (say, the date at midnight) is rejected by the API.
+    system = SYSTEM + f"\nToday is {datetime.date.today():%A, %d %B %Y}."
     task = " ".join(args.task).strip() or input("Task: ").strip()
     print(f"Logging to {run_dir}\nStop: Ctrl+C here, or mouse to the top-left corner.\n")
 
@@ -84,7 +86,7 @@ def main() -> None:
         while task:
             gate.new_task()
             history.append({"role": "user", "content": task})
-            final = run_turn(client, args, toolsets, history, log)
+            final = run_turn(client, args, system, toolsets, history, log)
             if final is not None and final.stop_reason == "refusal":
                 print(f"\n[Claude declined this request: {getattr(final, 'stop_details', None)}]")
             task = input("\nYou (Enter to quit) > ").strip()
@@ -99,11 +101,11 @@ def main() -> None:
                 pass
 
 
-def run_turn(client, args, toolsets, history: list, log):
+def run_turn(client, args, system, toolsets, history: list, log):
     runner = client.beta.messages.tool_runner(
         model=args.model,
         max_tokens=16000,          # one step of screen work; larger values need streaming
-        system=SYSTEM + f"\nToday is {datetime.date.today():%A, %d %B %Y}.",
+        system=system,
         tools=toolsets,
         messages=list(history),
         max_iterations=args.max_steps,

@@ -9,7 +9,8 @@ Claude operates a dedicated Chrome window on your Windows PC and, when a task ne
   the primary monitor plus mouse and keyboard. It handles what a web page can't: Windows dialogs, file
   pickers, other apps.
 
-Model: `claude-opus-5-5`, effort `medium` by default.
+Model: `claude-opus-5-6`, effort `medium` by default. This model requires 30-day data retention on your API
+organization; under zero data retention, use `--model claude-opus-5-5`.
 
 ## Files
 
@@ -109,5 +110,5 @@ Start with `--no-desktop`, then try the desktop on something harmless such as No
   windows. Don't run the agent as admin to get around this; leave those windows to yourself.
 - **Costs:** screenshots are most of the input tokens. Old ones are cleared server-side and the
   conversation is cached. `runs/<date-time>/log.jsonl` records input, output and cache-read tokens for every
-  step, so you can see the real cost of your tasks (Opus 5.5: $4 / $20 per million input / output tokens).
+  step, so you can see the real cost of your tasks (Opus 5.6: $4 / $20 per million input / output tokens).
   `--no-desktop` and prompts that point Claude at `read_page` instead of screenshots keep it lower.
